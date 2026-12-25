@@ -99,7 +99,7 @@ removed when the installer exits; approved bootstrap installations remain.
 Installing packages can use `sudo` and affect all accounts on the machine.
 Stow links, shell startup edits, and a login-shell change affect the account
 running the installer. The installer backs up conflicting files before
-linking dotfiles. It does not configure the machine's services. For a shared
+linking dotfiles, and re-running it repairs links and updates shell blocks. It does not configure the machine's services. For a shared
 login, shell history and the account's configs are shared too; use separate
 accounts when users need isolation.
 
@@ -146,6 +146,13 @@ python3 install-wizard/test_wizard.py
 The terminal checks exercise the compiled wizard and its read-only planner.
 They do not install system packages or change your account.
 
+The linking steps live in `links.sh`. Their tests use a temporary home folder
+and need `stow` and `git`:
+
+```sh
+python3 tests/test_links.py
+```
+
 To inspect installation actions without opening the wizard or applying them:
 
 ```sh
@@ -170,9 +177,10 @@ Ubuntu uses APT and upstream installation routes instead of Homebrew.
 | `starship/` | Cross-shell prompt |
 | `herdr/` | Agent multiplexer for the terminal (prefix set to backtick to match tmux) |
 | `pi/` | Pi coding agent config (`settings.json`, `mcp.json`, extensions, theme) -- excludes auth.json, caches, sessions, memory, `npm/` |
-| `pi-ollama/` | Optional Pi local search with Ollama (enabled with `INSTALL_PI_OLLAMA=1` on Ubuntu; installed by default on macOS) |
+| `pi-ollama/` | Pi local search with Ollama (needs `pi` and `ollama` selected; on in the Personal profile) |
 | `omp/` | Oh My Pi agent config (`AGENTS.md`) -- excludes `config.yml`, which omp rewrites itself |
-| `agents/` | Shared agent skills in `~/.agents/skills/` (tree-folded — new skills need no re-stow) |
+| `agents/` | Shared agent instructions and skills in `~/.agents/`, one folder link, so new skills need no re-stow |
+| `claude/` | Claude Code instructions at `~/.claude/CLAUDE.md`, which import `~/.agents/AGENTS.md` |
 | `codex/` | Codex global instructions at `~/.codex/AGENTS.md`, linked to the shared `~/.agents/AGENTS.md` |
 
 ## Zsh plugins (auto-installed on first shell load)
@@ -187,7 +195,12 @@ Ubuntu uses APT and upstream installation routes instead of Homebrew.
 dotfiles/
 ├── Brewfile                     (intentional Homebrew packages — source of truth)
 ├── install.sh                   (idempotent macOS/Ubuntu setup)
-├── agents/.agents/skills/       (one dir symlink — add skills freely)
+├── links.sh                     (linking steps, sourced by install.sh)
+├── agents/.agents/
+│   ├── AGENTS.md                (shared agent instructions)
+│   ├── bin/link-claude-skills   (links skills into ~/.claude/skills)
+│   └── skills/                  (the only copy of each skill)
+├── claude/.claude/CLAUDE.md     (imports the shared instructions)
 ├── codex/.codex/AGENTS.md       (link to shared agent instructions)
 ├── ghostty/.config/ghostty/config
 ├── herdr/.config/herdr/config.toml
@@ -232,7 +245,9 @@ zplugin-update
 
 ## Notes
 
-- **Coexist wiring for shared shell files.** `~/.zshenv` and `~/.zshrc` are also written to by tools (rustup, Homebrew, nvm, etc.), so the dotfiles do **not** stow or replace them. Instead `install.sh` appends one fenced block (`# >>> christian dotfiles >>> … # <<<`) that sets `XDG_CONFIG_HOME` and sources `~/.config/zsh/.zshenv` + `~/.config/zsh/.zshrc` (your real config, which *is* stowed). Re-running is a no-op once the block exists, and the script backs each file up to `<file>.dotfiles-bak` before its first change. Machine-local env (Homebrew path, per-host `PATH`) goes in `~/.zshenv.local`, sourced by the block. To uninstall: `stow -D`, then delete the fenced block (or restore the `.bak`) — tool lines are never touched.
+- **Coexist wiring for shared shell files.** `~/.zshenv` and `~/.zshrc` are also written to by tools (rustup, Homebrew, nvm, etc.), so the dotfiles do **not** stow or replace them. Instead `install.sh` maintains one fenced block (`# >>> christian dotfiles >>> … # <<<`) that sets `XDG_CONFIG_HOME` and sources `~/.config/zsh/.zshenv` + `~/.config/zsh/.zshrc` (your real config, which *is* stowed). Re-running updates the block if its contents changed, so put your own lines outside it. The script backs each file up to `<file>.dotfiles-bak`, or a numbered name, before any change. Machine-local env (Homebrew path, per-host `PATH`) goes in `~/.zshenv.local`, sourced by the block. To uninstall: `stow -D`, then delete the fenced block (or restore the `.bak`) — tool lines are never touched.
+- **Skills have one source, `agents/.agents/skills/`.** Claude Code only reads `~/.claude/skills`, so `link-claude-skills` links each skill there. `install.sh` runs it, and so does the `claude` shell function before every start. Update installed skills with `npx skills@latest update -g`.
+- **`~/.claude` and `~/.codex` stay real folders.** Both apps keep logins there. If either folder is a link into this repo, `install.sh` makes it real and moves untracked files out of the repo. Git ignores everything in `claude/.claude/` and `codex/.codex/` except the files named in `.gitignore`, so add an exception there to track another file.
 - Zoxide replaces `cd` via `--cmd cd` flag — smart matching with full `cd /exact/path` still working
 - Employer-specific agent config (`~/.kiro/steering/`) is intentionally untracked — it documents internal build and deployment systems that don't belong in a personal repo, and wouldn't apply elsewhere. The pi steering extension no-ops when the directory is absent.
 - `~/.pi/agent/npm/package.json` is derived from `settings.json` by pi and is not tracked; `packages` in `settings.json` is the source of truth

@@ -36,3 +36,12 @@ fi
 alias rg='rg --color=auto'
 alias diff='diff --color=auto'
 
+# =========================================================
+# Claude Code
+# =========================================================
+
+# Link newly added shared skills first, so they are there when Claude starts.
+claude() {
+  [[ -x ~/.agents/bin/link-claude-skills ]] && ~/.agents/bin/link-claude-skills
+  command claude "$@"
+}

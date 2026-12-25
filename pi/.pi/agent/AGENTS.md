@@ -1,1 +1,1 @@
-/Users/christian/.agents/AGENTS.md
+../../../agents/.agents/AGENTS.md

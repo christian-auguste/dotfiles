@@ -138,51 +138,10 @@ $(_brewfile_items "$1")
 EOF
 }
 
-# --- coexist helpers ---------------------------------------------------------
-# Shared shell files (~/.zshenv, ~/.zshrc) are also written to by tools like
-# rustup, Homebrew, and nvm. We never replace them; we append one fenced block
-# and only ever manage the text between our markers.
+# Markers around the block links.sh maintains in ~/.zshenv and ~/.zshrc. Tools
+# like rustup and Homebrew write to those files too, so the rest is not ours.
 BEGIN="# >>> christian dotfiles >>>"
 END="# <<< christian dotfiles <<<"
-
-# Portable mtime string (BSD stat on macOS, GNU stat on Linux).
-_mtime() { stat -f '%Sm' -t '%Y-%m-%d %H:%M' "$1" 2>/dev/null || stat -c '%y' "$1" 2>/dev/null | cut -d. -f1; }
-
-# One backup per file at <file>.dotfiles-bak. Made only when the file is about
-# to change. If a backup already exists, ask before overwriting (keep = safest,
-# it is the pristine original); offer to print it first (bat if present).
-# Non-interactive (no TTY): never prompt, keep the existing backup.
-backup_file() {
-  local file="$1" bak="$1.dotfiles-bak" a
-  [ -e "$file" ] || return 0
-  if [ -e "$bak" ]; then
-    warn "$(basename "$file"): backup already exists ($(_mtime "$bak"))"
-    if [ ! -t 0 ]; then ok "kept existing backup (non-interactive)"; return; fi
-    read -r -p "    [p]rint it, [o]verwrite, or [k]eep existing (default)? " a
-    if [ "$a" = p ] || [ "$a" = P ]; then
-      printf '%s----- %s -----%s\n' "$C$B" "$bak" "$X"
-      if command -v bat >/dev/null 2>&1; then bat --style=plain --paging=never "$bak"; else cat "$bak"; fi
-      read -r -p "    now [o]verwrite or [k]eep (default)? " a
-    fi
-    if [ "$a" = o ] || [ "$a" = O ]; then cp -p "$file" "$bak"; ok "backup overwritten"; else ok "kept existing backup"; fi
-  else
-    cp -p "$file" "$bak" && ok "backed up -> $(basename "$bak")"
-  fi
-}
-
-# Append a fenced block to a shared file. Idempotent: if our marker is already
-# present, do nothing (no backup, no change). Otherwise back up, then append.
-append_block() {
-  local file="$1" body="$2"
-  if grep -qF "$BEGIN" "$file" 2>/dev/null; then
-    ok "$(basename "$file"): dotfiles block already present"
-    return
-  fi
-  backup_file "$file"
-  printf '\n%s\n%s\n%s\n' "$BEGIN" "$body" "$END" >> "$file"
-  ok "appended dotfiles block to $(basename "$file")"
-}
-# ----------------------------------------------------------------------------
 
 selected_package() {
   case " ${SELECTED_PACKAGES:-} " in *" $1 "*) return 0 ;; *) return 1 ;; esac
@@ -214,7 +173,7 @@ review_plan() {
   case "$PROFILE" in personal|server) ;; *) die "Profile must be personal or server" ;; esac
   case "$SET_LOGIN_SHELL" in 0|1) ;; *) die "Login-shell choice must be 0 or 1" ;; esac
   _validate_plan_list "$SELECTED_PACKAGES" "$allowed" software
-  _validate_plan_list "$SELECTED_STOW" "agents codex ghostty herdr omp pi pi-ollama starship tmux zsh" Stow
+  _validate_plan_list "$SELECTED_STOW" "agents claude codex ghostty herdr omp pi pi-ollama starship tmux zsh" Stow
   selected_package node || die "Node must remain selected for the wizard"
   [ -r "$DOTFILES/Brewfile" ] || die "Cannot read the repository Brewfile"
   for package in $SELECTED_STOW; do
@@ -250,8 +209,8 @@ review_plan() {
         pi) printf '  pi: bun install -g @earendil-works/pi-coding-agent from the configured npm registry if absent.\n    Requires Bun; global install uses this account'\''s Bun prefix.\n' ;;
         vscode) printf '  vscode: if absent, downloads https://packages.microsoft.com/keys/microsoft.asc.\n    sudo writes /usr/share/keyrings/microsoft.gpg and /etc/apt/sources.list.d/vscode.list,\n    adds https://packages.microsoft.com/repos/code stable main, updates APT and installs code system-wide.\n' ;;
         ghostty) printf '  ghostty: if absent, Ubuntu 26.04 uses sudo apt-get install -y ghostty.\n    Ubuntu 24.04 asks separate consent before executing the community-built installer\n    https://raw.githubusercontent.com/mkasberg/ghostty-ubuntu/HEAD/install.sh.\n    This is not an official Ghostty package; the script controls changes and privilege requests.\n    Other Ubuntu versions have no configured route and warn without installing Ghostty.\n' ;;
-        font-fira-mono) printf '    Downloads https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraMono.tar.xz\n    to ~/.local/share/fonts, extracts there, removes the archive and runs fc-cache for this account.\n' ;;
-        ollama) printf '  ollama: executes https://ollama.com/install.sh, which may use sudo and install a system service.\n    If ollama is then available, ollama pull nomic-embed-text downloads the embedding model.\n    Model storage follows Ollama'\''s configured service/account environment.\n' ;;
+        font-fira-mono) printf '    Unless v3.5.1 is already in place, downloads https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraMono.tar.xz\n    to ~/.local/share/fonts, extracts there, removes the archive and runs fc-cache for this account.\n' ;;
+        ollama) printf '  ollama: if absent, executes https://ollama.com/install.sh, which may use sudo and install a system service.\n    If ollama is then available and the model is missing, ollama pull nomic-embed-text downloads it.\n    Model storage follows Ollama'\''s configured service/account environment.\n' ;;
       esac
     done
   else
@@ -287,27 +246,32 @@ review_plan() {
     while IFS= read -r -d '' source; do
       relative="${source#"$DOTFILES/$package/"}"
       printf '    %q -> %q\n' "$source" "$HOME/$relative"
-    done < <(find "$DOTFILES/$package" -mindepth 1 -maxdepth 1 -print0)
+    done < <(find "$DOTFILES/$package" -mindepth 1 -maxdepth 1 ! -name .DS_Store ! -name pi-os-sandbox -print0)
     if [ -d "$DOTFILES/$package/.config" ]; then
       while IFS= read -r -d '' source; do
         relative="${source#"$DOTFILES/$package/"}"
         printf '    config %q -> %q\n' "$source" "$HOME/$relative"
-      done < <(find "$DOTFILES/$package/.config" -mindepth 1 -maxdepth 1 -print0)
+      done < <(find "$DOTFILES/$package/.config" -mindepth 1 -maxdepth 1 ! -name .DS_Store -print0)
     fi
   done
   printf 'Stow links/merges the selected source trees, including local contents, subject to Stow ignore rules.\n'
-  printf 'It simulates each restow first. Conflicting real files/directories move to <target>.dotfiles-bak.\n'
-  printf 'If that backup already exists, the target is left in place and the conflict must be resolved manually.\n'
-  printf 'Existing symlink conflicts are not backed up; Stow may warn. No --adopt or deletion of unchecked configs.\n'
+  printf 'It simulates each restow first. Conflicting real files/directories move to <target>.dotfiles-bak,\n'
+  printf 'or a numbered name if that backup exists. Old links into this repository are replaced.\n'
+  printf 'Links to other places are left alone; Stow may warn. No --adopt or deletion of unchecked configs.\n'
+  printf 'If ~/.claude or ~/.codex links into this repository, it becomes a real folder and files git does not\n'
+  printf 'track, such as logins, move from the repository into it.\n'
+  if selected_stow claude; then
+    printf 'Each skill in ~/.agents/skills is linked into ~/.claude/skills; dead links to removed skills are deleted.\n'
+  fi
   printf '\nShared shell hooks and account changes\n'
   printf 'Always creates %q and %q for Zsh state/cache.\n' "$HOME/.local/state/zsh" "$HOME/.cache/zsh"
   if selected_stow zsh; then
-    printf 'Append one fenced dotfiles block to %q and %q only when its marker is absent.\n' "$HOME/.zshenv" "$HOME/.zshrc"
+    printf 'Add one fenced dotfiles block to %q and %q, or update it if its contents changed.\n' "$HOME/.zshenv" "$HOME/.zshrc"
     printf 'The .zshenv hook defaults XDG_CONFIG_HOME to ~/.config, prepends ~/.local/bin and ~/.bun/bin,\n'
     printf 'sources $XDG_CONFIG_HOME/zsh/.zshenv and ~/.zshenv.local when present.\n'
     printf 'The .zshrc hook sources $XDG_CONFIG_HOME/zsh/.zshrc when present.\n'
-    printf 'Existing shared files are copied to <file>.dotfiles-bak before appending; existing backups are kept\n'
-    printf 'by default, or can be printed/overwritten after an interactive question. Existing marked blocks stay unchanged.\n'
+    printf 'Shared files are copied to <file>.dotfiles-bak, or a numbered name, before any change.\n'
+    printf 'Lines outside the block stay unchanged.\n'
   else
     printf 'No shared .zshenv/.zshrc hooks are added.\n'
   fi
@@ -328,7 +292,7 @@ review_plan() {
   printf 'Interactive setup may already have installed Node before this review, after a separate bootstrap confirmation.\n'
   printf 'On macOS it uses Homebrew Node and may bootstrap Homebrew; Ubuntu uses https://mise.run and mise Node 22.\n'
   printf 'Those bootstrap installs remain even if the wizard is cancelled. Temporary wizard install/cache files are removed.\n'
-  printf 'Only the explicit Install action approves installation. Later trust, backup, sudo and community-source questions remain separate.\n'
+  printf 'Only the explicit Install action approves installation. Later trust, sudo and community-source questions remain separate.\n'
 }
 
 # Dispatch before platform detection, terminal cleanup traps, bootstrap, or writes.
@@ -341,6 +305,7 @@ if [ "$#" -gt 0 ]; then
   exit $?
 fi
 trap cleanup EXIT
+. "$DOTFILES/links.sh" || die "Cannot read $DOTFILES/links.sh"
 # Homebrew keeps its tap-trust store at $XDG_CONFIG_HOME/homebrew/trust.json,
 # falling back to ~/.homebrew/trust.json when the var is unset. The zsh block in
 # step 7 exports XDG_CONFIG_HOME as ~/.config, so pin the same value here —
@@ -438,10 +403,10 @@ else
   case "$PROFILE" in personal|server) ;; *) die "INSTALL_PROFILE must be personal or server" ;; esac
   if [ "$PROFILE" = personal ]; then
     SELECTED_PACKAGES="zsh starship zoxide fzf fd eza bat ripgrep tmux xclip wl-clipboard cloc mise node bun git-lfs pipx ruby graphviz unison ruff rust-analyzer basedpyright typescript-language-server vscode-langservers-extracted omp herdr pi vscode ghostty font-fira-mono alt-tab iterm2 obs ollama"
-    SELECTED_STOW="agents codex ghostty herdr omp pi pi-ollama starship tmux zsh"
+    SELECTED_STOW="agents claude codex ghostty herdr omp pi pi-ollama starship tmux zsh"
   else
     SELECTED_PACKAGES="zsh starship zoxide fzf fd eza bat ripgrep tmux cloc mise node bun git-lfs pipx ruby graphviz unison ruff rust-analyzer basedpyright typescript-language-server vscode-langservers-extracted omp herdr pi"
-    SELECTED_STOW="agents codex herdr omp pi starship tmux zsh"
+    SELECTED_STOW="agents claude codex herdr omp pi starship tmux zsh"
   fi
   if [ "$IS_UBUNTU" -eq 1 ]; then
     SELECTED_PACKAGES="${SELECTED_PACKAGES// tlrc/}"
@@ -541,11 +506,12 @@ if [ "$IS_UBUNTU" -eq 1 ]; then
   if selected_package node && command -v mise >/dev/null 2>&1; then
     mise use --global node@22 || warn "mise Node 22 install failed"
   fi
-  npm_language_servers=""
-  selected_package typescript-language-server && npm_language_servers="$npm_language_servers typescript-language-server"
-  selected_package vscode-langservers-extracted && npm_language_servers="$npm_language_servers vscode-langservers-extracted"
-  if [ -n "$npm_language_servers" ] && command -v mise >/dev/null 2>&1; then
-    mise exec -- npm install --global $npm_language_servers || warn "language-server npm installs failed"
+  if command -v mise >/dev/null 2>&1; then
+    for package in typescript-language-server vscode-langservers-extracted; do
+      selected_package "$package" || continue
+      if mise exec -- npm ls --global --depth=0 "$package" >/dev/null 2>&1; then ok "$package already installed"
+      else mise exec -- npm install --global "$package" || warn "$package npm install failed"; fi
+    done
   fi
   if selected_package basedpyright && command -v pipx >/dev/null 2>&1; then
     pipx install basedpyright || warn "basedpyright installation failed"
@@ -567,16 +533,25 @@ if [ "$IS_UBUNTU" -eq 1 ]; then
   fi
   if selected_package font-fira-mono; then
     font_dir="$HOME/.local/share/fonts"
-    mkdir -p "$font_dir" &&
-      curl -fL https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraMono.tar.xz -o "$font_dir/FiraMono.tar.xz" &&
-      tar -xJf "$font_dir/FiraMono.tar.xz" -C "$font_dir" &&
-      rm -f "$font_dir/FiraMono.tar.xz" && fc-cache -f "$font_dir" && ok "FiraMono Nerd Font v3.5.1 installed user-locally" ||
-      warn "FiraMono Nerd Font download/install failed"
+    font_marker="$font_dir/.FiraMono-v3.5.1"   # bump with the URL to upgrade
+    if [ -e "$font_marker" ]; then
+      ok "FiraMono Nerd Font v3.5.1 already installed"
+    else
+      mkdir -p "$font_dir" &&
+        curl -fL https://github.com/ryanoasis/nerd-fonts/releases/download/v3.5.1/FiraMono.tar.xz -o "$font_dir/FiraMono.tar.xz" &&
+        tar -xJf "$font_dir/FiraMono.tar.xz" -C "$font_dir" &&
+        rm -f "$font_dir/FiraMono.tar.xz" && fc-cache -f "$font_dir" && touch "$font_marker" &&
+        ok "FiraMono Nerd Font v3.5.1 installed user-locally" ||
+        warn "FiraMono Nerd Font download/install failed"
+    fi
   fi
   if selected_package ollama; then
-    curl -fsSL https://ollama.com/install.sh | sh || warn "Ollama upstream installer failed"
+    if ! command -v ollama >/dev/null 2>&1; then
+      curl -fsSL https://ollama.com/install.sh | sh || warn "Ollama upstream installer failed"
+    fi
     if command -v ollama >/dev/null 2>&1; then
-      ollama pull nomic-embed-text || warn "nomic-embed-text pull failed"
+      if ollama show nomic-embed-text >/dev/null 2>&1; then ok "nomic-embed-text already present"
+      else ollama pull nomic-embed-text || warn "nomic-embed-text pull failed"; fi
     fi
   fi
   if selected_package pi && ! command -v pi >/dev/null 2>&1; then
@@ -748,60 +723,23 @@ mkdir -p ~/.local/state/zsh ~/.cache/zsh && ok "state + cache dirs ready" || war
 # 6. Stow the packages the dotfiles fully own (pure symlinks, no shared files).
 #    zsh ships only ~/.config/zsh/* (no top-level ~/.zshenv), so it is safe here.
 step "Stowing owned packages"
-cd "$DOTFILES"
-
 if command -v stow >/dev/null 2>&1; then
-  for pkg in agents codex ghostty herdr omp pi pi-ollama starship tmux zsh; do
-    [ -d "$pkg" ] || continue
-    selected_stow "$pkg" || continue
-
-
-
-    # A real file or directory already sitting at a target path makes stow
-    # abort the WHOLE package, not just that one path (this bit starship on a
-    # fresh machine before ~/dotfiles existed, and had to be fixed by hand).
-    # Simulate first and back conflicts out of the way so the real run has
-    # nothing left to trip over. --adopt would do this too, but it pulls
-    # whatever is on the machine INTO the repo — exactly backwards from what
-    # we want, which is the repo's tracked content winning.
-    dry_err="$(mktemp)"
-    if ! stow -n --restow "$pkg" 2>"$dry_err"; then
-      while IFS= read -r rel; do
-        [ -n "$rel" ] || continue
-        target="$HOME/$rel"
-        bak="$target.dotfiles-bak"
-        if [ -L "$target" ] || [ ! -e "$target" ]; then
-          continue      # already a symlink (or gone) — not the conflict this loop backs up
-        elif [ -e "$bak" ]; then
-          warn "$pkg: $rel conflicts and $(basename "$bak") already exists — leaving in place, resolve by hand"
-        else
-          mkdir -p "$(dirname "$bak")" &&
-            mv "$target" "$bak" && ok "$pkg: backed up conflicting $rel -> $(basename "$bak")" ||
-            warn "$pkg: could not back up $rel"
-        fi
-      done < <(sed -E -n 's/.*over existing (non-directory |directory )?target ([^ ]+).*/\2/p' "$dry_err")
-    fi
-    rm -f "$dry_err"
-
-    err="$(mktemp)"
-    if stow --restow "$pkg" 2>"$err"; then ok "stow $pkg"
-    else warn "stow $pkg: $(tr '\n' ' ' <"$err" | sed 's/  */ /g')"; fi
-    rm -f "$err"
-  done
+  for pkg in $SELECTED_STOW; do stow_package "$pkg"; done
+  selected_stow claude && link_claude_skills
 else
-  warn "stow not installed (Brewfile step failed?) — skipping symlinks"
+  warn "stow not installed (package step failed?) — skipping symlinks"
 fi
 
 # 7. Coexist: layer our config onto the SHARED shell files without clobbering.
 #    ~/.zshenv gets env + the source hooks; ~/.zshrc gets the interactive load.
 if selected_stow zsh; then
   step "Wiring shell config (coexist)"
-  append_block "$HOME/.zshenv" \
+  sync_block "$HOME/.zshenv" \
 'export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:$PATH"
 [ -f "$XDG_CONFIG_HOME/zsh/.zshenv" ] && source "$XDG_CONFIG_HOME/zsh/.zshenv"
 [ -f "$HOME/.zshenv.local" ] && source "$HOME/.zshenv.local"'
-  append_block "$HOME/.zshrc" \
+  sync_block "$HOME/.zshrc" \
 '[ -f "${XDG_CONFIG_HOME:-$HOME/.config}/zsh/.zshrc" ] && source "$XDG_CONFIG_HOME/zsh/.zshrc"'
 fi
 

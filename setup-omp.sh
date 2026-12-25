@@ -79,9 +79,9 @@ step "Manual steps left"
 cat <<'EOF'
   1. Decide tools.approvalMode. It ships as `yolo` (auto-approves everything);
      `write` prompts on shell commands.
-  2. `cd ~/dotfiles && stow omp` -- carries AGENTS.md, which omp reads but never
-     rewrites. config.yml is excluded on purpose: omp rewrites it atomically and
-     a rename would replace the symlink with a real file.
+  2. If ~/.omp is not linked yet, run install.sh with the omp config selected.
+     config.yml is excluded on purpose: omp rewrites it atomically and a rename
+     would replace the symlink with a real file.
 EOF
 
 printf '\n%s✓ Done.%s Verify with: omp config list | head -40\n' "$G$B" "$X"

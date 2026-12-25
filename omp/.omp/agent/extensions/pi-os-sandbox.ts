@@ -1,1 +1,1 @@
-/Users/christian/dotfiles/omp/pi-os-sandbox/extensions/omp.ts
+../../../pi-os-sandbox/extensions/omp.ts

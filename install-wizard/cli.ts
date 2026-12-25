@@ -45,6 +45,7 @@ const definitions = [
 
 const stowPackages = [
   ['agents', 'Shared agent instructions'],
+  ['claude', 'Claude Code instructions and shared skills'],
   ['codex', 'Codex settings'],
   ['ghostty', 'Ghostty configuration'],
   ['herdr', 'Herdr configuration'],
@@ -60,7 +61,7 @@ const unsupported: Record<Platform, Readonly<Record<string, true | undefined>>> 
   ubuntu: { 'alt-tab': true, iterm2: true, obs: true, tlrc: true },
   darwin: { xclip: true, 'wl-clipboard': true },
 };
-const serverStow = ['agents', 'codex', 'herdr', 'omp', 'pi', 'pi-ollama', 'starship', 'tmux', 'zsh'];
+const serverStow = ['agents', 'claude', 'codex', 'herdr', 'omp', 'pi', 'pi-ollama', 'starship', 'tmux', 'zsh'];
 const desktopPackages: Readonly<Record<string, true | undefined>> = {
   vscode: true, ghostty: true, 'font-fira-mono': true, 'alt-tab': true, iterm2: true, obs: true, xclip: true, 'wl-clipboard': true,
 };
