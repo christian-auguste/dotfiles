@@ -42,3 +42,10 @@ herdr/.config/herdr/session-snapshots/
 
 # Local TypeScript build dependencies
 install-wizard/node_modules/
+
+# Claude Code and Codex keep logins and history beside their config. Track only
+# the files named here.
+claude/.claude/*
+!claude/.claude/CLAUDE.md
+codex/.codex/*
+!codex/.codex/AGENTS.md
