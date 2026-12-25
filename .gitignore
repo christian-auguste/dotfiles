@@ -34,6 +34,8 @@ herdr/.config/herdr/.plugins.lock
 herdr/.config/herdr/session.json
 herdr/.config/herdr/*.log
 herdr/.config/herdr/release-notes.json
+herdr/.config/herdr/herdr.sock*
+herdr/.config/herdr/session-snapshots/
 
 # macOS Finder metadata
 .DS_Store
