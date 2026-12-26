@@ -1,0 +1,30 @@
+{
+  "providers": {
+    "splash": {
+      "baseUrl": "http://127.0.0.1:8000/v1",
+      "api": "openai-completions",
+      "apiKey": "local",
+      "models": [
+        {
+          "id": "spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS",
+          "reasoning": true,
+          "thinkingLevelMap": {
+            "off": "none",
+            "low": "low",
+            "high": "high",
+            "xhigh": "xhigh"
+          },
+          "input": [
+            "text",
+            "image"
+          ],
+          "contextWindow": 1048576,
+          "maxTokens": 32768,
+          "compat": {
+            "supportsMidConvoSystemMessages": true
+          }
+        }
+      ]
+    }
+  }
+}

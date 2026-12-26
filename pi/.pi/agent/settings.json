@@ -4,23 +4,23 @@
     "npm:@samfp/pi-essentials",
     "npm:pi-total-recall",
     "npm:@aliou/pi-processes",
-    "npm:pi-web-access",
-    "npm:pi-opencode-bridge"
+    "npm:pi-web-access"
   ],
-  "lastChangelogVersion": "0.84.2",
+  "lastChangelogVersion": "1.12.0",
   "theme": "gruvbox-light",
-  "defaultProvider": "opencode-go",
-  "defaultModel": "muse-spark-1.2-contributor",
+  "defaultProvider": "splash",
+  "defaultModel": "spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS",
   "defaultThinkingLevel": "high",
   "enabledModels": [
-    "opencode-go/deepseek-v4-pro",
-    "opencode-go/gpt-5.6-luna",
-    "opencode-go/deepseek-v4-flash",
-    "opencode-go/muse-spark-1.2-contributor"
+    "splash/spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS"
   ],
   "hideThinkingBlock": true,
   "quietStartup": true,
   "memory": {
-    "consolidationModel": "opencode-go/gpt-5.6-luna"
+    "consolidationModel": "splash/spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS"
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "2.27.0",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.24.1"
   }
 }
