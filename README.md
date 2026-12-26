@@ -127,6 +127,36 @@ is `pi/.pi/` and is applied only when selected. Launch `pi` once after
 installation so it can install the packages in
 `~/.pi/agent/settings.json`.
 
+### Local model (Splash)
+
+Pi's default model is served locally by the Splash app (macOS), which runs an
+OpenAI-compatible endpoint at `127.0.0.1:8000`. `pi/.pi/agent/models.json`
+defines the `splash` provider against it, and `settings.json` selects that
+provider as the default, the enabled model, and the memory consolidation
+model. Background subagents and memory consolidation run on the same
+default, so they fail while Splash is not running.
+
+The model is `spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS`: a
+Qwen4-35B-A3B mixture-of-experts with 35B total parameters and about 3B
+active per token, quantized to IQ4_XS. On disk it is 32 GB of GGUF weights,
+plus a 0.9 GB BF16 vision projector and a 0.8 GB DFlash2 draft model used
+for speculative decoding. The context window is 1M tokens.
+
+Splash starts the engine with automatic context and memory sizing. Weights
+are memory-mapped from the SSD, so only hot pages and the KV cache stay in
+RAM; the measured idle resident set is about 2.3 GiB on a 32 GB machine.
+The KV cache grows with conversation length, and long contexts pull more
+weight and cache pages back in from disk.
+
+Throughput on an Apple M5 with 32 GB, from Splash's own performance panel:
+decode 43.5 t/s and prefill 1662 t/s for text. Vision decode is 38.2 t/s
+and prefill 742 t/s, the prefill cost of encoding images.
+
+Machines without Splash (the Server profile, or Linux) need a hosted
+provider instead: change `defaultProvider` and `defaultModel` in
+`~/.pi/agent/settings.json`, add the provider to `models.json`, and keep the
+credential in the gitignored `auth.json`.
+
 `setup-omp.sh` applies the portable settings from your current OMP config. It
 does not copy authentication, UI state, machine-specific paths, or extension
 choices. It updates the listed settings in the existing config file.
@@ -176,7 +206,7 @@ Ubuntu uses APT and upstream installation routes instead of Homebrew.
 | `ghostty/` | Terminal emulator (Gruvbox Material Light, FiraMono Nerd Font) |
 | `starship/` | Cross-shell prompt |
 | `herdr/` | Agent multiplexer for the terminal (prefix set to backtick to match tmux) |
-| `pi/` | Pi coding agent config (`settings.json`, `mcp.json`, extensions, theme) -- excludes auth.json, caches, sessions, memory, `npm/` |
+| `pi/` | Pi coding agent config (`settings.json`, `models.json`, `mcp.json`, extensions, theme) -- excludes auth.json, caches, sessions, memory, `npm/` |
 | `pi-ollama/` | Pi local search with Ollama (needs `pi` and `ollama` selected; on in the Personal profile) |
 | `omp/` | Oh My Pi agent config (`AGENTS.md`) -- excludes `config.yml`, which omp rewrites itself |
 | `agents/` | Shared agent instructions and skills in `~/.agents/`, one folder link, so new skills need no re-stow |
