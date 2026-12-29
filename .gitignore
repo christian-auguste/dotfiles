@@ -29,6 +29,14 @@ pi/.pi/session-search/
 # Generated Pi runtime state
 pi/.pi/agent/pi-os-sandbox-audit.jsonl
 pi/.pi/pi-atlas-cache.json
+pi/.pi/agent/mcp-last-seen-version.json
+pi/.pi/agent/mcp-onboarding.json
+pi/.pi/agent/pi-web-access/
+# Names local project folders the user has trusted.
+pi/.pi/agent/trust.json
+
+# Backups the REA installer leaves beside files it changes.
+*.rea.backup*
 # herdr runtime state: keep config tracked, ignore per-run session state.
 herdr/.config/herdr/.plugins.lock
 herdr/.config/herdr/session.json
