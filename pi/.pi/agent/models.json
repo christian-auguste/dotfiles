@@ -18,7 +18,7 @@
             "text",
             "image"
           ],
-          "contextWindow": 1048576,
+          "contextWindow": 262144,
           "maxTokens": 32768,
           "compat": {
             "supportsMidConvoSystemMessages": true
