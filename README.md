@@ -140,7 +140,7 @@ The model is `spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS`: a
 Qwen4-35B-A3B mixture-of-experts with 35B total parameters and about 3B
 active per token, quantized to IQ4_XS. On disk it is 32 GB of GGUF weights,
 plus a 0.9 GB BF16 vision projector and a 0.8 GB DFlash2 draft model used
-for speculative decoding. The context window is 1M tokens.
+for speculative decoding. The context window is 256K tokens.
 
 Splash starts the engine with automatic context and memory sizing. Weights
 are memory-mapped from the SSD, so only hot pages and the KV cache stay in
