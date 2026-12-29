@@ -1,3 +1,14 @@
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "rea": {
+      "type": "stdio",
+      "command": "rea",
+      "args": ["mcp"],
+      "timeout": 600,
+      "env": {
+        "HOPPER_LAUNCHER_PATH": "${HOME}/Applications/Hopper Disassembler.app/Contents/MacOS/hopper",
+        "REA_HOPPER_STARTUP_TIMEOUT_MS": "600000"
+      }
+    }
+  }
 }

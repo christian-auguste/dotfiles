@@ -20,7 +20,13 @@
     "consolidationModel": "splash/spellbreak/Qwen4-35B-A3B-uncensored-GGUF:IQ4_XS"
   },
   "extensionChangelogVersions": {
-    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "2.27.0",
-    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.24.1"
-  }
+    "{\"source\":\"npm:pi-mcp-adapter\",\"scope\":\"user\"}": "7.0.1",
+    "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.49.0",
+    "{\"source\":\"npm:pi-total-recall\",\"scope\":\"user\"}": "1.9.3",
+    "{\"source\":\"npm:@samfp/pi-essentials\",\"scope\":\"user\"}": "1.0.0",
+    "{\"source\":\"npm:@aliou/pi-processes\",\"scope\":\"user\"}": "0.15.0"
+  },
+  "extensions": [
+    "-builtin:mcp"
+  ]
 }
