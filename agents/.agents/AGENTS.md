@@ -82,34 +82,44 @@ Do not rewrite code syntax, identifiers, or literal content unless asked.
 
 # Commits
 
-- Use Conventional Commits: `type(scope): Imperative subject`.
-- Subject summarizes the change in 50 characters or fewer, capitalized, no
-  trailing period.
-- Separate subject from body with one blank line. This matters; `log`,
-  `shortlog`, and `rebase` treat the first line as the subject, and when the
-  blank line is missing they misread the body.
-- Wrap the body at about 72 characters. Use imperative mood ("Fix", not
-  "Fixed" or "Fixes").
-- Explain the problem this commit solves, focusing on *why* you're making the
-  change. The code already shows *how*; if there are side effects or other
-  unintuitive consequences, that's where you say so.
-- Further paragraphs come after blank lines. Bullet points are fine, with
-  `-` or `*`, a single space after it, and blank lines between bullets.
-- When a commit closes or relates to an issue, note it at the bottom:
+Follow the repo's own commit rules when it has them. Otherwise use
+Conventional Commits: `type(scope): Imperative subject`.
 
-```
+- Aim for 50 characters in the subject, with 72 as the hard limit.
+  Capitalize it and leave off the period.
+- Add a body unless the subject and diff already explain the change.
+  Wrap it at 72 characters and use the imperative for what changes.
+- Open the body with a short paragraph in plain sentences: what was
+  wrong or missing, and who or what it affected.
+- Follow with `-` bullets for what changes now, one specific behavior
+  each. Use a sentence instead when there is only one change.
+- End with a short paragraph for side effects or limits, if any.
+- Leave the how to the code. Keep test results and review history in
+  the PR. Split unrelated changes into separate commits.
+- Mark breaking changes with `!` and a `BREAKING CHANGE:` footer.
+- Put all footers in one block at the end, with no blank lines between
+  them: `Resolves: #123`, `Refs: #456`, then any `Co-Authored-By`.
+
+Pass the whole message through a quoted heredoc so line breaks,
+backticks and `$` survive. Use `-m` only for a subject with no body.
+Check the result with `git log -1 --format=%B`.
+
+```bash
+git commit -F - <<'EOF'
+fix(auth): Retry once when a session expires
+
+Expired sessions returned an error right away, which forced people to
+sign in again and lose their place.
+
+- Refresh the token and retry the failed request once.
+- Send people back to the page they were on if they do sign in again.
+
+A second 401 still returns the error, so a revoked session can't loop.
+
 Resolves: #123
-See also: #456, #789
+Refs: #456
+EOF
 ```
 
-## Example
-
-```
-feat(auth): Add token refresh on 401 response
-
-Sessions expired without retry, which forced users to sign in
-again. Retry once with a refreshed token before returning an
-error so active sessions survive expiry.
-
-Resolves: #123
-```
+When a PR will be squash-merged, make its title and description work as
+the commit message too.
