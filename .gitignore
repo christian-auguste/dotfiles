@@ -25,6 +25,11 @@ pi/.pi/agent/web-search-cache/
 pi/.pi/knowledge-search/
 pi/.pi/memory/
 pi/.pi/session-search/
+# Personal memory files and the database of indexed chats.
+pi/.pi/agent/pi-hermes-memory/
+pi/.pi/agent/projects-memory/
+pi/.pi/agent/.pi-hermes-locks.sqlite*
+pi/.pi/backup-before-hermes-*/
 
 # Generated Pi runtime state
 pi/.pi/agent/pi-os-sandbox-audit.jsonl

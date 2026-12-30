@@ -2,9 +2,9 @@
   "packages": [
     "npm:pi-mcp-adapter",
     "npm:@samfp/pi-essentials",
-    "npm:pi-total-recall",
     "npm:@aliou/pi-processes",
-    "npm:pi-web-access"
+    "npm:pi-web-access",
+    "npm:pi-hermes-memory"
   ],
   "lastChangelogVersion": "1.12.0",
   "theme": "gruvbox-light",
