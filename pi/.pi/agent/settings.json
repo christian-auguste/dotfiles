@@ -4,8 +4,7 @@
     "npm:@samfp/pi-essentials",
     "npm:@aliou/pi-processes",
     "npm:pi-web-access",
-    "npm:pi-hermes-memory",
-    "npm:modern-web-guidance"
+    "npm:pi-hermes-memory"
   ],
   "lastChangelogVersion": "1.12.0",
   "theme": "gruvbox-light",
