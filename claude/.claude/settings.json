@@ -1,0 +1,17 @@
+{
+  "cleanupPeriodDays": 365,
+  "model": "opus",
+  "effortLevel": "medium",
+  "modelSettings": {
+    "claude-opus-5-6": {
+      "effortLevel": "medium"
+    }
+  },
+  "skipDangerousModePermissionPrompt": true,
+  "theme": "auto",
+  "switchModelsOnFlag": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  }
+}

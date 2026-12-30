@@ -60,5 +60,6 @@ install-wizard/node_modules/
 # the files named here.
 claude/.claude/*
 !claude/.claude/CLAUDE.md
+!claude/.claude/settings.json
 codex/.codex/*
 !codex/.codex/AGENTS.md

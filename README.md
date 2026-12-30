@@ -210,7 +210,7 @@ Ubuntu uses APT and upstream installation routes instead of Homebrew.
 | `pi-ollama/` | Pi local search with Ollama (needs `pi` and `ollama` selected; on in the Personal profile) |
 | `omp/` | Oh My Pi agent config (`AGENTS.md`) -- excludes `config.yml`, which omp rewrites itself |
 | `agents/` | Shared agent instructions and skills in `~/.agents/`, one folder link, so new skills need no re-stow |
-| `claude/` | Claude Code instructions at `~/.claude/CLAUDE.md`, which import `~/.agents/AGENTS.md` |
+| `claude/` | Claude Code settings, and instructions at `~/.claude/CLAUDE.md`, which import `~/.agents/AGENTS.md` |
 | `codex/` | Codex global instructions at `~/.codex/AGENTS.md`, linked to the shared `~/.agents/AGENTS.md` |
 
 ## Zsh plugins (auto-installed on first shell load)
@@ -230,7 +230,9 @@ dotfiles/
 │   ├── AGENTS.md                (shared agent instructions)
 │   ├── bin/link-claude-skills   (links skills into ~/.claude/skills)
 │   └── skills/                  (the only copy of each skill)
-├── claude/.claude/CLAUDE.md     (imports the shared instructions)
+├── claude/.claude/
+│   ├── CLAUDE.md                (imports the shared instructions)
+│   └── settings.json            (Claude Code settings)
 ├── codex/.codex/AGENTS.md       (link to shared agent instructions)
 ├── ghostty/.config/ghostty/config
 ├── herdr/.config/herdr/config.toml
